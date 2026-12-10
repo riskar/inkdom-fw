@@ -1,4 +1,12 @@
-# Živý obraz - firmware
+# Živý obraz - firmware (InkDom fork)
+
+> **InkDom fork** – this is a modified build of [MultiTricker/zivyobraz-fw](https://github.com/MultiTricker/zivyobraz-fw)
+> for the self-hosted [InkDom](https://github.com/riskar/inkdom) server. It is **not** the official Živý obraz firmware.
+> Changes (branch `inkdom`): server host set at build time (`SERVER_HOST`), a verified `env:inkdom` for
+> LaskaKit ESPink 3.5 + GDEY075T7 in 4-level greyscale (without `zinggjm/GxEPD2`, which collides with
+> `lib/GxEPD2_4G`), and an SHT4x heater pulse for humidity creep recovery.
+> Build and flash: `pio run -e inkdom -t upload`. License unchanged: CC BY-NC-SA 4.0, original authors credited below.
+
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/MultiTricker/zivyobraz-fw)
 
 Welcome to the Živý obraz repository with firmware for e-Paper development boards based on ESP32/ESP32-S3. Live Image is used to feed ePaper/e-Ink displays with image data from a web server, whether it is a PNG or a custom basic RLE format called Z1/Z2/Z3.
