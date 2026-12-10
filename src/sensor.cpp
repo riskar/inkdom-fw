@@ -26,6 +26,8 @@ static SensirionI2cStcc4 stcc4;
 // Store detected sensor type in RTC memory (persists through deep sleep)
 RTC_DATA_ATTR SensorType detectedSensor = SensorType::NONE;
 RTC_DATA_ATTR uint8_t detectedSht4xAddress = 0;
+// SHT4x creep recovery: wake-ups left until the heater may run again (survives deep sleep)
+RTC_DATA_ATTR uint8_t sht4xHeaterCooldown = 0;
 
 Sensor &Sensor::getInstance()
 {
@@ -206,6 +208,34 @@ bool Sensor::readSHT4X(float &sen_temp, int &sen_humi)
     Logger::log<Logger::Level::ERROR, Logger::Topic::SENS>("SHT4x read failed\n");
     return false;
   }
+
+  #ifndef SHT4X_HEATER_DISABLED
+    #ifndef SHT4X_HEATER_RH
+      #define SHT4X_HEATER_RH 80.0f // run the heater when humidity reads above this
+    #endif
+    #ifndef SHT4X_HEATER_EVERY
+      #define SHT4X_HEATER_EVERY 6 // at most once per N wake-ups (6 x 10 min = 1 hour)
+    #endif
+  // High readings that persist are usually "creep" after condensation / long exposure to humidity.
+  // Sensirion recommends heating the sensor to drive the moisture out of the polymer.
+  if (sht4xHeaterCooldown > 0)
+    sht4xHeaterCooldown--;
+  else if (humidity > SHT4X_HEATER_RH)
+  {
+    Logger::log<Logger::Level::INFO, Logger::Topic::SENS>("SHT4x {} % RH > {} %, running heater\n", humidity,
+                                                          SHT4X_HEATER_RH);
+    float ht = 0.0f, hh = 0.0f;
+    // one 200 mW / ~1.1 s pulse, then ~10 s to cool down: keeps the heater duty cycle under the 10 %
+    // Sensirion specifies, and with the cooldown below it runs at most once per hour
+    // The reading taken before heating is the one reported: right after the pulse the sensor is still
+    // a few degrees warmer, so this one is only logged - the effect shows up on the next wake-up.
+    sht4.activateHighestHeaterPowerLong(ht, hh);
+    delay(10000);
+    if (sht4.measureHighPrecision(ht, hh) == 0)
+      Logger::log<Logger::Level::INFO, Logger::Topic::SENS>("SHT4x after heater (not reported): {} C, {} % RH\n", ht, hh);
+    sht4xHeaterCooldown = SHT4X_HEATER_EVERY;
+  }
+  #endif
 
   sen_temp = temperature;
   sen_humi = static_cast<int>(humidity);

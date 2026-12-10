@@ -40,7 +40,11 @@
 ///////////////////////////////////////////////
 
 extern const String serverName = "zivyobraz.eu";
-const char *host = "cdn.zivyobraz.eu";
+// Server can be overridden at build time, e.g. -D SERVER_HOST=\"inkdom.example.net\"
+#ifndef SERVER_HOST
+  #define SERVER_HOST "cdn.zivyobraz.eu"
+#endif
+const char *host = SERVER_HOST;
 const char *firmware = "3.2";
 const String wifiPassword = "zivyobraz";
 const String urlWiki = "https://wiki.zivyobraz.eu";
